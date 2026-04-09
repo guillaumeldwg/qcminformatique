@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QCM — Bases de données & VBA</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #141417;
+    --surface2: #1c1c21;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f2;
+    --muted: #6b6b7a;
+    --accent: #7c6df0;
+    --accent-light: rgba(124,109,240,0.15);
+    --accent-border: rgba(124,109,240,0.4);
+    --green: #3dd68c;
+    --green-bg: rgba(61,214,140,0.1);
+    --green-border: rgba(61,214,140,0.35);
+    --red: #f56565;
+    --red-bg: rgba(245,101,101,0.1);
+    --red-border: rgba(245,101,101,0.35);
+    --bdd: #60a5fa;
+    --bdd-bg: rgba(96,165,250,0.1);
+    --vba: #34d399;
+    --vba-bg: rgba(52,211,153,0.1);
+    --algo: #fbbf24;
+    --algo-bg: rgba(251,191,36,0.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+  .shell {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .topbar-left { display: flex; flex-direction: column; gap: 2px; }
+  .topbar-title { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .q-counter { font-size: 22px; font-weight: 700; color: var(--text); }
+  .score-pill {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 99px;
+    padding: 6px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .progress-track {
+    height: 3px;
+    background: var(--surface2);
+    border-radius: 99px;
+    margin-bottom: 2rem;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+  }
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .q-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .q-num-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 3px 9px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .theme-badge {
+    border-radius: 99px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .badge-bdd { background: var(--bdd-bg); color: var(--bdd); }
+  .badge-vba { background: var(--vba-bg); color: var(--vba); }
+  .badge-algo { background: var(--algo-bg); color: var(--algo); }
+  .multi-hint { font-size: 11px; color: var(--muted); margin-left: auto; }
+  .q-text {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 1.25rem;
+    font-family: 'DM Mono', monospace;
+  }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    background: transparent;
+  }
+  .opt:hover:not(.disabled) { border-color: var(--border2); background: var(--surface2); }
+  .opt.selected { border-color: var(--accent-border); background: var(--accent-light); }
+  .opt.correct { border-color: var(--green-border); background: var(--green-bg); }
+  .opt.wrong { border-color: var(--red-border); background: var(--red-bg); }
+  .opt.disabled { cursor: default; }
+  .opt-letter {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 18px;
+    padding-top: 2px;
+  }
+  .opt.selected .opt-letter { color: var(--accent); }
+  .opt.correct .opt-letter { color: var(--green); }
+  .opt.wrong .opt-letter { color: var(--red); }
+  .opt-text {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .feedback {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .feedback.ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .feedback.ko { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot-ok { background: var(--green); }
+  .dot-ko { background: var(--red); }
+  .nav {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  button {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    letter-spacing: 0.02em;
+  }
+  button:hover:not(:disabled) { background: var(--surface); border-color: var(--border2); }
+  button:active:not(:disabled) { transform: scale(0.98); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.primary:hover:not(:disabled) { background: #6b5de0; border-color: #6b5de0; }
+
+  /* Results */
+  .results-wrap { animation: fadeIn 0.3s ease; }
+  .score-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .score-number {
+    font-size: 64px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+  .score-denom { font-size: 28px; color: var(--muted); }
+  .score-pct {
+    font-size: 18px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-top: 6px;
+  }
+  .score-msg {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .missed-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  .missed-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .missed-item {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .missed-item:last-child { border-bottom: none; }
+  .missed-q-text {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 5px;
+    line-height: 1.4;
+  }
+  .missed-q-num { color: var(--accent); font-weight: 600; margin-right: 4px; }
+  .missed-answer {
+    font-size: 13px;
+    color: var(--green);
+    font-family: 'DM Mono', monospace;
+    line-height: 1.4;
+  }
+  .perfect-msg {
+    text-align: center;
+    padding: 1.5rem;
+    color: var(--green);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 500px) {
+    .shell { padding: 1.25rem 1rem 3rem; }
+    .q-text { font-size: 13.5px; }
+    .score-number { font-size: 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">QCM Révision</span>
+      <span class="q-counter" id="q-counter">Question 1 / 60</span>
+    </div>
+    <div class="score-pill" id="score-pill">Score : 0</div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+  <div id="q-area"></div>
+  <div class="nav" id="nav-area"></div>
+  <div id="results-area"></div>
+</div>
+<script>
+const questions = [
+  {n:1,theme:'BDD',q:'Comment représenter une relation plusieurs-à-plusieurs en BDD relationnelle ?',opts:['En créant une table avec les attributs de chaque entité et une clé primaire composite','En créant une table avec les attributs de chaque entité et une clé étrangère','En créant une table pour chaque entité avec une clé primaire et une table d\'association avec les clés primaires des deux entités'],correct:[2]},
+  {n:2,theme:'BDD',q:'Qu\'est-ce que la cardinalité d\'une relation ?',opts:['Le nombre min et max d\'occurrences d\'une entité pouvant être associées à une autre entité dans une relation','Le nombre d\'attributs dans une relation','Le type de données d\'une clé primaire'],correct:[0]},
+  {n:3,theme:'BDD',q:'Comment sont représentées les cardinalités dans le MCD ?',opts:['Par des flèches entre les entités','Par des clés étrangères dans le MLD','Par des nombres indiquant le nombre d\'instances liées'],correct:[2]},
+  {n:4,theme:'BDD',q:'Qu\'est-ce qu\'une contrainte d\'intégrité référentielle ?',opts:['Une contrainte qui assure que chaque valeur dans une colonne est unique','Une contrainte qui assure que chaque ligne dans une table est unique','Une contrainte qui assure que les valeurs d\'une clé étrangère correspondent aux valeurs d\'une clé primaire dans une autre table'],correct:[2]},
+  {n:5,theme:'BDD',q:'Qu\'est-ce qu\'une clé primaire ? (2 bonnes réponses)',opts:['Un attribut qui ne peut pas être vide dans une relation','Un attribut qui identifie de manière unique chaque occurrence dans une relation','Un attribut qui peut être dupliqué dans une relation'],correct:[0,1]},
+  {n:6,theme:'BDD',q:'Quelle est la différence entre une clé primaire et une clé étrangère ?',opts:['Une clé primaire identifie de manière unique chaque occurrence dans une relation, alors qu\'une clé étrangère est utilisée pour établir une relation entre deux tables','Une clé primaire est utilisée pour établir une relation entre deux tables, alors qu\'une clé étrangère identifie de manière unique chaque occurrence','Il n\'y a pas de différence, ce sont deux termes synonymes'],correct:[0]},
+  {n:7,theme:'BDD',q:'Qu\'est-ce qu\'un MCD ?',opts:['Un modèle représentant les données sous forme de tableaux','Un modèle représentant les entités, les attributs et les relations entre les entités','Un modèle représentant les traitements à effectuer sur les données'],correct:[1]},
+  {n:8,theme:'BDD',q:'Qu\'est-ce qu\'une entité dans le MCD ?',opts:['Une table dans le MLD','Un élément représentant un objet du monde réel','Un élément représentant un attribut'],correct:[1]},
+  {n:9,theme:'BDD',q:'Qu\'est-ce qu\'un attribut dans le MCD ?',opts:['Un élément représentant un objet du monde réel','Un élément représentant une propriété de l\'entité','Une table dans le MLD'],correct:[1]},
+  {n:10,theme:'BDD',q:'Quel est le but de la modélisation MCD ?',opts:['Décrire la structure logique d\'une base de données','Décrire la structure physique d\'une base de données','Fournir une représentation visuelle des tables et des relations entre les tables','Toutes les réponses ci-dessus'],correct:[0]},
+  {n:11,theme:'BDD',q:'Qu\'est-ce qu\'une association dans le MCD ?',opts:['Une entité représentant une propriété de l\'entité','Un lien entre deux entités qui indique une relation','Une table dans le MLD'],correct:[1]},
+  {n:12,theme:'BDD',q:'Quel est le but du passage du MCD au MLD ?',opts:['Permettre une représentation graphique des données','Transformer le modèle en une représentation relationnelle pour la base de données','Permettre une meilleure compréhension du modèle par les utilisateurs'],correct:[1]},
+  {n:13,theme:'BDD',q:'Qu\'est-ce que la normalisation dans le MLD ?',opts:['Un processus permettant de réduire les redondances et les anomalies dans le modèle','Un processus permettant de rendre le modèle plus complexe','Un processus permettant de supprimer les relations entre les entités'],correct:[0]},
+  {n:14,theme:'BDD',q:'Qu\'est-ce qu\'une entité dans la Modélisation Conceptuelle de Données ?',opts:['Une table dans une base de données','Un objet ou une chose dans le monde réel','Une relation entre deux tables'],correct:[1]},
+  {n:15,theme:'BDD',q:'Qu\'est-ce qu\'une clé étrangère dans la Modélisation Logique de Données ?',opts:['Un champ qui identifie de manière unique chaque enregistrement dans une table','Un champ qui permet de lier deux tables','Un champ qui contient des valeurs uniques pour chaque enregistrement dans une table'],correct:[1]},
+  {n:16,theme:'VBA',q:'Comment déclarer une variable pour la durée de séance (valeur avec décimales) ?',opts:['Dim duree_seance As Currency','Dim duree_seance As String','Dim duree_seance As Integer','Dim duree_seance As Double'],correct:[3]},
+  {n:17,theme:'VBA',q:'Syntaxe pour définir une fonction prenant "participants" (Integer) et "duree" (Double) renvoyant le prix (Double) ?',opts:['Function CustomFunction(participants As Integer, duree As Double) As Double … End Function','Function CustomFunction(price As Double, participants As Integer, duree As Double) As Double … End Function','Function CustomFunction(price As Double) As Double … End Function'],correct:[0]},
+  {n:18,theme:'VBA',q:'Comment déclarer une variable pour le prix par personne ?',opts:['Dim prix_par_personne As Integer','Dim prix_par_personne As Currency','Dim prix_par_personne As Double','Dim prix_par_personne As String'],correct:[2]},
+  {n:19,theme:'VBA',q:'Quelle est la syntaxe pour déclarer une variable en VBA ?',opts:['var nom_variable','variable nom_variable','Dim nom_variable','Declare nom_variable'],correct:[2]},
+  {n:20,theme:'VBA',q:'Quelle est la méthode pour afficher un message dans une boîte de dialogue en VBA ?',opts:['Print','MsgBox','Message','PrintMsg'],correct:[1]},
+  {n:21,theme:'VBA',q:'Comment écrire une condition "Si" qui vérifie si une variable est supérieure à 10 en VBA ?',opts:['If (variable > 10)','If (variable Sup 10)','If (variable GreaterThan 10)'],correct:[0]},
+  {n:22,theme:'VBA',q:'Quelle est l\'instruction VBA pour afficher "Hello, world!" dans une boîte de dialogue ?',opts:['Msg("Hello, world!")','MsgBox("Hello, world!")','Display("Hello, world!")','Print("Hello, world!")'],correct:[1]},
+  {n:23,theme:'VBA',q:'Comment déclarer une variable nommée "age" de type entier en VBA ?',opts:['Dim age : Integer','age : Integer','Dim age As Integer','age As Integer'],correct:[2]},
+  {n:24,theme:'VBA',q:'Comment écrire une boucle "Pour" qui itère de 1 à 10 en incrémentant de 2 à chaque itération ?',opts:['For i = 1 To 10 Step 2','For i = 1 Until 10 Step 2','For i = 1 To 10 Increment 2','For i = 1 To 10 Plus 2'],correct:[0]},
+  {n:25,theme:'VBA',q:'Comment sélectionner la cellule A1 dans une feuille nommée "Feuille1" en VBA ?',opts:['Feuille1.Cell("A1").Select','Range("Feuille1!A1").Select','Worksheets("Feuille1").Range("A1").Select','Select "Feuille1.A1"'],correct:[2]},
+  {n:26,theme:'VBA',q:'Comment écrire une fonction VBA qui prend a et b en entrée et renvoie leur somme ?',opts:['Sub Somme(a, b) : Somme = a + b : End Sub','Function Somme(a, b) : Somme = a + b : End Function','Sub CalculerSomme(a, b) : Return a + b : End Sub','Function CalculerSomme(a, b) : Return a + b : End Function'],correct:[1]},
+  {n:27,theme:'VBA',q:'Que fait : Function appliquerRemise(prix As Double, remise As Double) As Double — appliquerRemise = prix * (1 - remise) — End Function ?',opts:['Elle calcule le prix final après avoir appliqué une remise à un prix initial','Elle calcule la remise à appliquer à un prix initial pour obtenir un prix final','Elle calcule la différence entre le prix initial et le prix final','Elle ne sert à rien car elle ne contient pas de code'],correct:[0]},
+  {n:28,theme:'VBA',q:'Comment définir une variable VBA qui stocke le nombre d\'articles achetés par un client ?',opts:['Dim nombreArticles As Integer','Dim nombreArticles As Double','Dim nombreArticles As String','Dim nombreArticles As Boolean'],correct:[0]},
+  {n:29,theme:'VBA',q:'Que fait : Function calculerPrixTotal(prixUnitaire As Double, quantite As Integer) As Double — calculerPrixTotal = prixUnitaire * quantite — End Function ?',opts:['Elle calcule le prix unitaire d\'un article en fonction de la quantité achetée','Elle calcule le prix total d\'une quantité donnée d\'un article avec un prix unitaire donné','Elle calcule la quantité d\'articles qu\'un client peut acheter avec un certain montant','Elle ne sert à rien car elle ne contient pas de code pour calculer le prix total'],correct:[1]},
+  {n:30,theme:'VBA',q:'Comment déclarer une fonction "Carre" qui prend un nombre en entrée et renvoie son carré ?',opts:['Function Carre(x As Integer) : Return x ^ 2 : End Function','Function Carre(x As Integer) : Carre = x ^ 2 : End Function','Sub Carre(x As Integer) : Return x ^ 2 : End Sub','Sub Carre(x As Integer) : Carre = x ^ 2 : End Sub'],correct:[1]},
+  {n:31,theme:'VBA',q:'Comment appeler la fonction "Carre" avec la valeur 5 et stocker le résultat dans "resultat" ?',opts:['resultat = Carre(5)','Carre(5) = resultat','resultat = Call Carre(5)','resultat = Function Carre(5)'],correct:[0]},
+  {n:32,theme:'VBA',q:'Comment déclarer une fonction "Moyenne" qui prend trois entiers et renvoie leur moyenne ?',opts:['Function Moyenne(a, b, c) : Return (a + b + c) / 3 : End Function','Sub Moyenne(a, b, c) : Moyenne = (a + b + c) / 3 : End Sub','Function CalculerMoyenne(a, b, c) : Return (a + b + c) / 3 : End Function','Sub CalculerMoyenne(a, b, c) : Return (a + b + c) / 3 : End Sub'],correct:[0]},
+  {n:33,theme:'VBA',q:'Comment appeler la procédure "AfficherMessage" avec la chaîne "Hello World" comme entrée ?',opts:['AfficherMessage("Hello World")','Call AfficherMessage("Hello World")','MsgBox AfficherMessage("Hello World")','MsgBox Call AfficherMessage("Hello World")'],correct:[0]},
+  {n:34,theme:'VBA',q:'Quelle est la méthode pour accéder à l\'éditeur VBA Excel ?',opts:['Alt + F5','Alt + F11','Alt + F12'],correct:[1]},
+  {n:35,theme:'VBA',q:'Comment définir une plage de cellules en VBA Excel ?',opts:['En utilisant la méthode Range','En utilisant la méthode Cell','En utilisant la méthode Selection'],correct:[0]},
+  {n:36,theme:'VBA',q:'Quelle est la différence entre une procédure et une fonction en VBA Excel ?',opts:['Une procédure renvoie une valeur, tandis qu\'une fonction ne renvoie rien','Une fonction renvoie une valeur, tandis qu\'une procédure ne renvoie rien','Il n\'y a pas de différence, ce sont des termes interchangeables'],correct:[1]},
+  {n:37,theme:'VBA',q:'Quelle est la méthode pour déclarer une variable locale à une procédure ou une fonction en VBA ?',opts:['En utilisant le mot clé "public"','En utilisant le mot clé "private"','En utilisant le mot clé "dim"'],correct:[2]},
+  {n:38,theme:'VBA',q:'Quels sont les mots clés pour définir une condition en VBA Excel ? (2 bonnes réponses)',opts:['En utilisant le mot clé "if"','En utilisant le mot clé "else"','En utilisant le mot clé "For"','En utilisant le mot clé "Or"'],correct:[0,1]},
+  {n:39,theme:'VBA',q:'Comment déclarer une variable en VBA ?',opts:['En utilisant le mot clé "set"','En utilisant le mot clé "var"','En utilisant le mot clé "dim"'],correct:[2]},
+  {n:40,theme:'VBA',q:'Comment écrire une boucle "Pour chaque" en VBA ?',opts:['For i = 1 To 10','For Each i In range','For i = 1 Until 10'],correct:[2]},
+  {n:41,theme:'VBA',q:'Comment utiliser une condition "Select Case" en VBA ?',opts:['En utilisant la méthode "If… Then… Else"','En utilisant la méthode "While… Loop"','En utilisant la méthode "Select Case"'],correct:[2]},
+  {n:42,theme:'VBA',q:'Quel est le type de données utilisé pour stocker la durée d\'une leçon particulière en minutes ?',opts:['Integer','Double','String'],correct:[1]},
+  {n:43,theme:'VBA',q:'Quelle fonction est utilisée pour calculer le prix d\'une leçon en fonction du nombre de participants et de la durée ?',opts:['SUM','IF','ROUND','Aucune — une fonction personnalisée doit être créée'],correct:[3]},
+  {n:44,theme:'ALGO',q:'Que fait cet algorithme ? N←0 / TantQue N<1 ou N>3 / Lire N / Si N<1 ou N>3 Alors Ecrire "Saisie erronée" / FinSi / FinTantQue',opts:['Demande un entier entre 1 et 3 jusqu\'à ce que la réponse convienne','Demande un nombre entre 1 et 3, sort de la boucle même si la réponse ne convient pas','Demande un nombre inférieur à 1 ou supérieur à 3 jusqu\'à ce que la réponse convienne'],correct:[0]},
+  {n:45,theme:'ALGO',q:'Dans CalculFacture : Valeur←7,5 / Nombre←4 / prixHT←nombre*valeur / prixTTC←prixHT*2. Quelles sont les valeurs ?',opts:['nombre=7,5 valeur=4 prixHT=30 prixTTC=36','nombre=4 valeur=7,5 prixHT=30 prixTTC=60','nombre=3,5 valeur=7,5 prixHT=30 prixTTC=36'],correct:[1]},
+  {n:46,theme:'VBA',q:'Pour déclarer 2 variables i et j de type entier, on écrit : (2 bonnes réponses)',opts:['Dim i, j : Integer','Dim i, j As Integer','Dim i As Integer, j As Integer'],correct:[1,2]},
+  {n:47,theme:'BDD',q:'Dans la phase de conception d\'une BDD, au niveau conceptuel, on ne doit PAS :',opts:['Identifier les entités et leur identifiants','Identifier les associations et leur identifiants','Déterminer les cardinalités des associations','Associer les propriétés aux tables'],correct:[3]},
+  {n:48,theme:'BDD',q:'Quelle est la condition pour relier deux tables dans une relation ?',opts:['Elles doivent contenir au moins un champ commun et de même type','Elles doivent avoir la même clé primaire','Elles doivent contenir des chiffres'],correct:[0]},
+  {n:49,theme:'BDD',q:'Structure de données fondée sur des tables et des opérations sur ces tables.',opts:['Modélisation des données','Planification des données','Structure orientée objets','Structure relationnelle'],correct:[3]},
+  {n:50,theme:'VBA',q:'L\'écriture leprix = Range("prix_cd") permet de stocker :',opts:['Le contenu de la plage prix_cd dans la variable leprix','Le contenu de la variable leprix dans la variable prix_cd','Un prix dans la variable leprix'],correct:[0]},
+  {n:51,theme:'VBA',q:'A quoi sert : cpt=0 / For Each cel In Selection / cpt = cpt + 1 / Next cel ?',opts:['Ecrire le contenu de cpt dans la plage Selection','Compter le nombre de cellules qui composent la plage sélectionnée','Compter le nombre de cellules de la plage Selection'],correct:[1]},
+  {n:52,theme:'VBA',q:'Dans l\'écriture : For ind = 1 To max — ind désigne :',opts:['Une fonction','Une variable initialisée à max','La variable compteur'],correct:[2]},
+  {n:53,theme:'VBA',q:'En VBA, par quoi débuter un commentaire ?',opts:['Par une apostrophe \'','Par un antislash \\','Par un guillemet "'],correct:[0]},
+  {n:54,theme:'VBA',q:'Pour sélectionner les lignes 1 à 4 on code :',opts:['Select.line(1-4)','line("1;4").Select','Select.Rows("1;4")','Rows("1:4").Select'],correct:[3]},
+  {n:55,theme:'VBA',q:'Le nom d\'une variable commence obligatoirement par :',opts:['Une lettre','Un chiffre','Une lettre suivi d\'un chiffre'],correct:[0]},
+  {n:56,theme:'VBA',q:'Quel type de boucle n\'existe pas en VBA ?',opts:['For Each','Do Until','From To','While.. Wend'],correct:[2]},
+  {n:57,theme:'BDD',q:'Comment sont représentées les relations entre les entités dans le MCD ?',opts:['Par des clés étrangères dans le MLD','Par des flèches reliant les entités','Par des requêtes SQL'],correct:[1]},
+  {n:58,theme:'BDD',q:'Les tables nommées dans un SGBD sont utilisées dans l\'étape de : (2 bonnes réponses)',opts:['Modélisation logique de Données','Modélisation physique de données','Modélisation conceptuelle de données','Modélisation relationnelle'],correct:[0,3]},
+  {n:59,theme:'BDD',q:'Access est :',opts:['Un SGBD','Une Base de données','Les deux à la fois'],correct:[0]},
+  {n:60,theme:'BDD',q:'SQL est :',opts:['Un langage d\'interrogation de base de données','Un type de jointure entre des tables','Un langage de programmation'],correct:[0]},
+];
+
+const letters = ['a','b','c','d'];
+let current = 0;
+let answers = new Array(60).fill(null);
+let submitted = new Array(60).fill(false);
+let score = 0;
+
+function render() {
+  if (current >= questions.length) { showResults(); return; }
+  const q = questions[current];
+  const isMulti = q.correct.length > 1;
+  const isSubmitted = submitted[current];
+  const sel = answers[current] || [];
+
+  document.getElementById('q-counter').textContent = `Question ${current + 1} / ${questions.length}`;
+  document.getElementById('score-pill').textContent = `Score : ${score}`;
+  document.getElementById('progress').style.width = Math.round((current / questions.length) * 100) + '%';
+
+  const badgeCls = q.theme === 'BDD' ? 'badge-bdd' : q.theme === 'VBA' ? 'badge-vba' : 'badge-algo';
+
+  let optsHtml = q.opts.map((o, i) => {
+    let cls = 'opt';
+    if (isSubmitted) {
+      cls += ' disabled';
+      if (q.correct.includes(i)) cls += ' correct';
+      else if (sel.includes(i)) cls += ' wrong';
+    } else {
+      if (sel.includes(i)) cls += ' selected';
+    }
+    const click = isSubmitted ? '' : `onclick="toggleOpt(${i})"`;
+    return `<div class="${cls}" ${click}>
+      <span class="opt-letter">${letters[i]})</span>
+      <span class="opt-text">${o}</span>
+    </div>`;
+  }).join('');
+
+  let feedback = '';
+  if (isSubmitted) {
+    const userCorrect = q.correct.every(i => sel.includes(i)) && sel.every(i => q.correct.includes(i));
+    if (userCorrect) {
+      feedback = `<div class="feedback ok"><span class="dot dot-ok"></span>Bonne réponse !</div>`;
+    } else {
+      const labels = q.correct.map(i => letters[i] + ') ' + q.opts[i]).join(' / ');
+      feedback = `<div class="feedback ko"><span class="dot dot-ko"></span>Mauvais. Bonne réponse : ${labels}</div>`;
+    }
+  }
+
+  document.getElementById('q-area').innerHTML = `
+    <div class="q-card">
+      <div class="q-meta">
+        <span class="q-num-badge">${String(current + 1).padStart(2,'0')}</span>
+        <span class="theme-badge ${badgeCls}">${q.theme}</span>
+        ${isMulti ? '<span class="multi-hint">plusieurs réponses</span>' : ''}
+      </div>
+      <div class="q-text">${q.q}</div>
+      <div class="opts">${optsHtml}</div>
+      ${feedback}
+    </div>`;
+
+  let navHtml = '';
+  if (!isSubmitted) {
+    navHtml += `<button class="primary" onclick="submitAnswer()" ${sel.length === 0 ? 'disabled' : ''}>Valider</button>`;
+  } else {
+    if (current < questions.length - 1) {
+      navHtml += `<button class="primary" onclick="nextQ()">Question suivante →</button>`;
+    } else {
+      navHtml += `<button class="primary" onclick="showResults()">Voir les résultats</button>`;
+    }
+  }
+  if (current > 0) {
+    navHtml += `<button onclick="prevQ()">← Précédente</button>`;
+  }
+  document.getElementById('nav-area').innerHTML = navHtml;
+  document.getElementById('results-area').innerHTML = '';
+}
+
+function toggleOpt(i) {
+  if (submitted[current]) return;
+  const q = questions[current];
+  if (!answers[current]) answers[current] = [];
+  const sel = answers[current];
+  if (q.correct.length === 1) {
+    answers[current] = [i];
+  } else {
+    const idx = sel.indexOf(i);
+    if (idx === -1) sel.push(i); else sel.splice(idx, 1);
+  }
+  render();
+}
+
+function submitAnswer() {
+  if (submitted[current]) return;
+  const q = questions[current];
+  const sel = answers[current] || [];
+  const userCorrect = q.correct.every(i => sel.includes(i)) && sel.every(i => q.correct.includes(i));
+  if (userCorrect) score++;
+  submitted[current] = true;
+  render();
+}
+
+function nextQ() { if (current < questions.length - 1) { current++; render(); } }
+function prevQ() { if (current > 0) { current--; render(); } }
+
+function showResults() {
+  document.getElementById('progress').style.width = '100%';
+  document.getElementById('q-counter').textContent = 'Terminé !';
+  document.getElementById('score-pill').textContent = `Score final : ${score} / ${questions.length}`;
+  document.getElementById('q-area').innerHTML = '';
+  document.getElementById('nav-area').innerHTML = `<button class="primary" onclick="resetAll()">Recommencer depuis le début</button>`;
+
+  const pct = Math.round((score / questions.length) * 100);
+  const missed = questions.filter((q, i) => {
+    const sel = answers[i] || [];
+    return !(q.correct.every(j => sel.includes(j)) && sel.every(j => q.correct.includes(j)));
+  });
+
+  let msg = pct === 100 ? 'Parfait !' : pct >= 80 ? 'Très bien !' : pct >= 60 ? 'Pas mal, continue !' : 'Il faut réviser !';
+
+  let missedHtml = '';
+  if (missed.length === 0) {
+    missedHtml = `<div class="perfect-msg">Toutes les bonnes réponses — parfait !</div>`;
+  } else {
+    const items = missed.map(q => {
+      const labels = q.correct.map(i => letters[i] + ') ' + q.opts[i]).join(' / ');
+      return `<div class="missed-item">
+        <div class="missed-q-text"><span class="missed-q-num">Q${q.n}.</span>${q.q}</div>
+        <div class="missed-answer">${labels}</div>
+      </div>`;
+    }).join('');
+    missedHtml = `<div class="missed-section">
+      <div class="missed-header">${missed.length} question(s) manquée(s)</div>
+      ${items}
+    </div>`;
+  }
+
+  document.getElementById('results-area').innerHTML = `
+    <div class="results-wrap">
+      <div class="score-hero">
+        <div class="score-number">${score}<span class="score-denom"> / ${questions.length}</span></div>
+        <div class="score-pct">${pct}%</div>
+        <div class="score-msg">${msg}</div>
+      </div>
+      ${missedHtml}
+    </div>`;
+}
+
+function resetAll() {
+  current = 0;
+  answers = new Array(60).fill(null);
+  submitted = new Array(60).fill(false);
+  score = 0;
+  document.getElementById('results-area').innerHTML = '';
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
